@@ -1,14 +1,13 @@
 import os, json, logging
-import chromadb
 
 from dotenv import load_dotenv
 from bs4 import BeautifulSoup
 from langchain_core.documents import Document
-from langchain_community.vectorstores import Chroma
+from langchain_core.vectorstores import InMemoryVectorStore
 from src.dependencies.embeddings import get_embeddings
+from src.dependencies.vector_store import VECTOR_STORE_PATH
 
 logger = logging.getLogger(__name__)
-PERSIST_DIRECTORY = "db"
 
 def sanitize_metadata(metadata: dict) -> dict:
     sanitized = {}
@@ -125,12 +124,6 @@ def ingest_all_data():
     logger.info("-> Creating and saving embeddings...")
     embeddings = get_embeddings()
 
-    settings = chromadb.Settings(
-        anonymized_telemetry=False,
-        is_persistent=True,
-        persist_directory="./db"
-    )
-
     from langchain_text_splitters import RecursiveCharacterTextSplitter
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=1000,
@@ -139,16 +132,12 @@ def ingest_all_data():
     )
     split_docs = text_splitter.split_documents(langchain_documents)
     
-    logger.info(f"-> Split into {len(split_docs)} chunks. Saving to Chroma...")
+    logger.info(f"-> Split into {len(split_docs)} chunks. Saving to the vector store...")
 
-    Chroma.from_documents(
-        documents=split_docs, 
-        embedding=embeddings, 
-        persist_directory=PERSIST_DIRECTORY,
-        client_settings=settings
-    )
+    vector_store = InMemoryVectorStore.from_documents(split_docs, embeddings)
+    vector_store.dump(VECTOR_STORE_PATH)
     logger.info("\n--- Ingestion Complete ---")
-    logger.info(f"Vector store has been updated and saved to the '{PERSIST_DIRECTORY}/' directory.")
+    logger.info(f"Vector store has been updated and saved to '{VECTOR_STORE_PATH}'.")
 
 if __name__ == "__main__":
     ingest_all_data()

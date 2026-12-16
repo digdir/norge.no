@@ -16,8 +16,8 @@ def test_search_local_documents_returns_string():
     mock_retriever = unittest.mock.MagicMock()
     mock_retriever.invoke.return_value = [MockDoc("This is a test document.")]
     
-    with unittest.mock.patch("src.tools.vector_store_tool.Chroma") as mock_chroma:
-        mock_chroma.return_value.as_retriever.return_value = mock_retriever
+    with unittest.mock.patch("src.tools.vector_store_tool.get_vector_store") as mock_get_vector_store:
+        mock_get_vector_store.return_value.as_retriever.return_value = mock_retriever
         result = search_local_documents.invoke("any query")
         
         assert isinstance(result, str)
