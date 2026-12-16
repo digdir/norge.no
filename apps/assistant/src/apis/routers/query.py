@@ -28,9 +28,10 @@ async def chat_query(
     unstructured_agent_executor = Depends(get_unstructured_agent_executor),
     structured_agent_executor = Depends(get_structured_agent_executor)
 ):
+    safe_structure = _sanitize_for_logging(payload.structure)
     try:
         safe_question = _sanitize_for_logging(payload.question)
-        logger.info(f"Received {payload.structure} query: {safe_question}")
+        logger.info(f"Received {safe_structure} query: {safe_question}")
         
         config = {"configurable": {"thread_id": session_id}}
         
@@ -59,6 +60,5 @@ async def chat_query(
             return {"response": "I apologize, but I encountered an issue processing your request. Please try again.", "session_id": session_id, "citations": []}
         
     except Exception as e:
-        safe_structure = _sanitize_for_logging(payload.structure)
         logger.error(f"Error in {safe_structure} query: {_sanitize_for_logging(e)}")
         raise HTTPException(status_code=500, detail=str(e))
