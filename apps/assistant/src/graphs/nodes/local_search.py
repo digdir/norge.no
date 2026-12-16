@@ -1,21 +1,16 @@
 import logging
 from ...states.state import AgentState
-from ...dependencies.embeddings import get_embeddings
-from langchain_chroma import Chroma
+from ...dependencies.vector_store import get_vector_store
 
 
 logger = logging.getLogger(__name__)
-
-PERSIST_DIRECTORY = "db"
 
 def search_local_node(state: AgentState):
     """Node that performs the initial search in the local vector database."""
     logger.info("Node: search_local_node")
     question = state['question']
     
-    embeddings = get_embeddings()
-    db = Chroma(persist_directory=PERSIST_DIRECTORY, embedding_function=embeddings)
-    retriever = db.as_retriever(search_kwargs={"k": 3})
+    retriever = get_vector_store().as_retriever(search_kwargs={"k": 3})
     docs = retriever.invoke(question)
     
     if not docs:
